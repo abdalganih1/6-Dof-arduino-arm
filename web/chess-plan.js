@@ -130,8 +130,8 @@
     const reach = () => Object.keys(spots).filter(i => i[1] !== 'x' && ['p', 'k'].some(t => !pitches(i, t).length));
     return { D, spots, k, program, route, pitches, reach, clearance, HOME };
   }
-  // Total joint travel speed limit -> seconds for a segment (eased at both ends)
-  const time = (g, v) => { if (g.wait) return g.wait; let p = 0; for (let i = 1; i < g.qs.length; i++) p = Math.max(p, K.dist(g.qs[i], g.qs[i - 1])); return Math.max(.15, p * (g.qs.length - 1) * 1.875 / v); };
+  // Seconds for a segment (eased at both ends): joint speed limit v, and never under 0.6 s so short lifts do not jolt the arm
+  const time = (g, v) => { if (g.wait) return g.wait; let p = 0; for (let i = 1; i < g.qs.length; i++) p = Math.max(p, K.dist(g.qs[i], g.qs[i - 1])); return Math.max(.6, p * (g.qs.length - 1) * 1.875 / v); };
   const pose = (g, u) => { const e = u ** 3 * (10 - 15 * u + 6 * u * u), x = e * (g.qs.length - 1), i = Math.min(g.qs.length - 2, Math.floor(x)); return g.qs[i].map((v, j) => v + (g.qs[i + 1][j] - v) * (x - i)); };
   const API = { setup, time, pose, PROF, HT, GRIP, TOP, gap };
   if (typeof module !== 'undefined') module.exports = API; else root.ChessPlan = API;
