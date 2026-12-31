@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محاكاة الذراع</title>
+<meta name="description" content="محاكاة ثلاثية الأبعاد لذراع روبوت بخمسة محاور وملقط: حرّك المحركات (FK) أو حدّد نقطة وشوف المسار (IK).">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16120e);--ink:light-dark(#17130f,#f4ede4);--mute:light-dark(#655a4f,#b5a797);--line:light-dark(#d9cdbf,#43382c);--soft:light-dark(#f5ebdd,#261e16);--ac:light-dark(#1338c8,#8ea6ff);--on:light-dark(#fff,#0c1433);--bad:light-dark(#a8200d,#ff9c86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Readex Pro",Tahoma,sans-serif;overflow-x:clip}
+h1{font-size:22px;line-height:1.2;margin:0;font-weight:700}h2{font-size:clamp(26px,4vw,36px);line-height:1.15;margin:0 0 8px}h3{font-size:18px;margin:0 0 6px}p{margin:0 0 12px;max-width:65ch}
+#stage{position:sticky;top:0;height:46vh;min-height:270px;z-index:5;background:#c9c3b7;color:#17130f;overflow:hidden;border-bottom:2px solid #17130f}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline-offset:-3px}
+#top{position:absolute;inset:12px 16px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#views{display:flex;gap:4px;pointer-events:auto}#views button{background:#fff;color:#17130f;border:0;min-height:36px;padding:0 11px;font-size:14px}
+#read{position:absolute;bottom:10px;left:16px;right:52%;display:flex;gap:4px;flex-wrap:wrap;direction:ltr;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;pointer-events:none}
+#run{position:absolute;right:16px;bottom:10px;display:flex;gap:6px}#run button{padding:0 12px;background:#fff;color:#17130f;border-color:#fff}#run .go{background:#1338c8;color:#fff;border-color:#1338c8}
+#read span{background:#ffffffd9;padding:1px 8px;border-radius:4px}
+.tag{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;border-radius:50%;border:2px solid #fff;background:#17130f;color:#fff;font:700 13px/22px "Readex Pro",Tahoma,sans-serif;text-align:center;padding:0;cursor:pointer;min-height:0}
+.tag.on{background:#1338c8}.ax{position:absolute;left:0;top:0;font-weight:700;font-size:14px;pointer-events:none;direction:ltr}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:500}
+button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border-radius:7px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button[aria-pressed=true],.go{background:var(--ac);color:var(--on);border-color:var(--ac)}button:disabled{opacity:.45;cursor:default}
+#panel{padding:16px 16px 36px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:9px 0;border-top:1px solid var(--line)}
+.row label{font-weight:500}.row>input[type=range]{grid-column:1/-1}.row small{color:var(--mute);font-size:14px;font-weight:400}
+.val{direction:ltr;font-variant-numeric:tabular-nums;font-weight:700}
+.sl{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;direction:ltr}.sl button{padding:0;font-size:20px}
+input[type=range]{direction:ltr;width:100%;height:36px;margin:0;accent-color:var(--ac)}
+.row.on{background:var(--soft);margin-inline:-10px;padding-inline:10px;border-radius:7px;border-color:transparent}
+.wrapb{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+#msg{padding:10px 12px;border-radius:7px;background:var(--soft);margin:12px 0;min-height:46px}#msg.bad{color:var(--bad);font-weight:500}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac);vertical-align:middle;margin-inline-end:8px}
+.ch{display:grid;grid-template-columns:76px minmax(0,1fr) 46px;gap:8px;align-items:center;border-top:1px solid var(--line);font-size:14px;direction:ltr}.ch b{direction:rtl;text-align:right;font-weight:500}
+.ch svg{width:100%;height:54px;display:block;touch-action:pan-y;cursor:ew-resize}
+.axt{display:grid;grid-template-columns:76px minmax(0,1fr) 46px;gap:8px;direction:ltr;font-size:13px;color:var(--mute)}.axt div{display:flex;justify-content:space-between}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}.wood{background:light-dark(#dba968,#33241a)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 40px;margin-top:22px}
+.eq{direction:ltr;text-align:left;font:17px/1.75 "Cambria Math",Cambria,Georgia,serif;overflow-x:auto;margin:0;font-variant-numeric:tabular-nums}.eq div{padding-left:22px;text-indent:-22px}.eq i{color:var(--ac);font-style:normal;font-weight:700}
+.scroll{overflow-x:auto}table{border-collapse:collapse;direction:ltr;width:100%;font-size:15px;font-variant-numeric:tabular-nums}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}th{font-weight:500}
+summary{cursor:pointer;min-height:44px;padding-top:9px;font-weight:500}
+.dim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin:18px 0}.dim label{display:block;font-weight:500}.dim input{font:inherit;font-size:22px;font-weight:700;width:100%;min-height:50px;padding:0 12px;border:2px solid var(--ink);border-radius:7px;background:var(--bg);color:var(--ink);direction:ltr}
+[hidden]{display:none!important}
+@media(min-width:960px){#app{display:grid;grid-template-columns:minmax(0,1fr) 430px;direction:ltr}#app>*{direction:rtl}#stage{height:100vh;border:0}#panel{padding:22px}h1{font-size:32px}}
+</style></head><body>
+<div id="app">
+<section id="stage" aria-label="مشهد الذراع ثلاثي الأبعاد"><div id="load">عم بحمّل المشهد ثلاثي الأبعاد…</div><div id="tags"></div>
+<div id="top"><h1>محاكاة الذراع</h1><div id="views"><button data-v="iso">مائل</button><button data-v="side">جنب</button><button data-v="top">فوق</button></div></div><div id="read" dir="ltr"></div><div id="run"><button id="back">للبداية</button><button class="go" id="play">شغّل الحركة</button></div></section>
+<section id="panel">
+<div class="seg"><button id="mfk" aria-pressed="false">حرّك المحركات</button><button id="mik" aria-pressed="true">حدّد نقطة</button></div>
+<div id="fk" hidden><p>حرّك أي محرك وشوف وين بيروح راس الملقط. الخط المتقطع هو كل النقاط اللي بيوصلها الراس إذا لفّ المحرك المختار لحاله.</p><div id="motors"></div><div class="wrapb"><button id="undo">تراجع</button><button id="straight">وضعية الصورة (كله 90°)</button><button id="clear">امسح الأثر</button></div></div>
+<div id="ik"><p>اسحب الكرة الزرقا أو السهم اللي فوقها، أو المس أي مكان على الطاولة.</p>
+<div id="target"></div>
+<div class="row"><label><input type="checkbox" id="auto" checked>ميلان الملقط تلقائي</label><span class="val" id="pv"></span><input type="range" id="pitch" min="-90" max="90" value="-60" aria-label="ميلان الملقط"></div>
+<div class="seg" style="margin:12px 0 0"><button id="line" aria-pressed="true">خط مستقيم</button><button id="joint" aria-pressed="false">أقصر حركة محركات</button></div>
+<div id="msg" role="status"></div>
+<div id="charts"></div>
+<div class="axt"><span></span><div><span>0 s</span><span id="tm"></span><span id="tt"></span></div></div>
+<div class="row" style="margin-top:10px"><label for="speed">أقصى سرعة محرك</label><span class="val" id="sv"></span><input type="range" id="speed" min="20" max="300" step="10" value="90"></div>
+<details><summary>جدول الزوايا على طول المسار</summary><div class="scroll" id="tab"></div><div class="wrapb"><button id="copy">انسخ الجدول</button></div></details></div>
+<div class="row"><label for="grip">الملقط</label><span class="val" id="gv"></span><input type="range" id="grip" min="0" max="55" value="30"></div>
+</section></div>
+<section class="band wood"><h2>أبعاد ذراعك</h2><p>هاي الأطوال مقدّرة من الصورة، مش مقاسة. قيس من مركز محور لمركز محور وحط أرقامك، وكل الحسابات والرسم بيتعدلوا فوراً. راس الملقط محسوب وهو مسكّر، ولما يفتح برجع لورا شوي.</p><div class="dim" id="dims"></div><button id="reset">رجّع التقديرات</button></section>
+<section class="band"><h2>النموذج الرياضي</h2><p>الأرقام الملوّنة حيّة: بتتغير مع وضعية الذراع فوق. زاوية المحرك الحقيقي (السيرفو) هي θ + 90° لكل المحركات، ما عدا محرك 2 زاويته هي θ₂ نفسها.</p>
+<div class="cols"><div><h3>جدول DH</h3><div class="scroll" id="dh"></div></div>
+<div><h3>FK: من الزوايا لمكان الملقط</h3><div class="eq" id="efk"></div></div>
+<div><h3>IK: من المكان للزوايا</h3><div class="eq" id="eik"></div><p style="margin-top:10px">إشارة ± بتعطي حلّين (كوع لفوق أو لتحت)، والقاعدة ممكن تلف 180° فبيصيروا أربعة. المحاكاة بتشيل اللي برا مدى المحركات أو بيخبط بالطاولة أو بالقاعدة، وبتختار الأقرب للوضعية الحالية.</p></div>
+<div><h3>مصفوفة التحويل الكاملة</h3><div class="scroll" id="mat"></div><p style="margin-top:10px">أول ثلاث أعمدة اتجاه الملقط، والعمود الأخير مكان راسه بالمليمتر.</p></div></div></section>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="kin.js"></script><script src="arm3d.js"></script>
+<script>{
+const $=i=>document.getElementById(i),K=Kin,NAME=['القاعدة','الكتف','الكوع','الرسغ','لفة الملقط'],HOME=[0,110,-70,-70,0];
+const f1=v=>(Math.abs(v)<.05?0:v).toFixed(1),f0=v=>String(Math.round(v)||0),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const S={D:{...K.DEF},q:[...HOME],p:[200,-150,25],roll:0,auto:true,pitch:-60,line:true,v:90,grip:30,mode:'ik',sel:0};
+const num=(v,a,b)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b;
+function load(d){if(!d||!d.D)return;for(const k in S.D)if(num(d.D[k],0,400))S.D[k]=d.D[k];if(d.q&&d.q.length===5&&d.q.every((v,j)=>num(v,K.LO[j],K.HI[j])))S.q=d.q;if(d.p&&d.p.length===3&&d.p.every(v=>num(v,-500,700)))S.p=d.p;for(const[k,a,b]of[['roll',-90,90],['pitch',-90,90],['v',20,300],['grip',0,55],['sel',0,4]])if(num(d[k],a,b))S[k]=d[k];for(const k of['auto','line'])if(typeof d[k]==='boolean')S[k]=d[k];if(d.mode==='fk'||d.mode==='ik')S.mode=d.mode}
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('arm-sim',JSON.stringify(S))}catch(e){}},300)};
+let plan=null,u=0,playing=false,q0=null,undo=[],trail=[],V3=null;
+
+// ---------- controls ----------
+const slider=(id,name,sub,a,b,unit)=>`<div class="row" id="r-${id}"><label for="${id}">${name} <small>${sub}</small></label><span class="val" id="v-${id}"></span><div class="sl"><button data-d="-1" data-i="${id}" aria-label="نقّص ${name}">−</button><input type="range" id="${id}" min="${a}" max="${b}" step="1"><button data-d="1" data-i="${id}" aria-label="زوّد ${name}">+</button></div></div>`;
+$('motors').innerHTML=NAME.map((n,j)=>slider('m'+j,'محرك '+(j+1),n,0,180)).join('');
+$('target').innerHTML=slider('tx','X','لقدّام',-300,420)+slider('ty','Y','لليسار',-420,420)+slider('tz','Z','الارتفاع',0,520)+slider('tr','لفة الملقط','محرك 5',0,180);
+$('charts').innerHTML=NAME.map((n,j)=>`<div class="ch"><b>${j+1} ${n}</b><svg id="c${j}" role="img" aria-label="زاوية ${n} مع الزمن"></svg><span class="val" id="cv${j}"></span></div>`).join('');
+const DIM=[['d1','من الطاولة لمحور الكتف',85,300],['a1','إزاحة الكتف عن محور القاعدة',0,60],['a2','من الكتف للكوع',60,300],['a3','من الكوع للرسغ',80,300],['L','من الرسغ لراس الملقط',150,350]];
+$('dims').innerHTML=DIM.map(([k,n,a,b])=>`<div><label for="d-${k}">${n}</label><input id="d-${k}" type="number" inputmode="decimal" min="${a}" max="${b}" step="0.5"><small>مم، من ${a} لـ ${b}</small></div>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const i=$(b.dataset.i);if(b.dataset.i[0]==='m')push();i.value=+i.value+ +b.dataset.d;i.dispatchEvent(new Event('input'))}});
+const push=()=>{undo.push([...S.q]);if(undo.length>60)undo.shift();$('undo').disabled=false};
+NAME.forEach((n,j)=>{const i=$('m'+j);i.addEventListener('pointerdown',()=>{push();select(j)});i.addEventListener('focus',()=>select(j));i.addEventListener('input',()=>{S.sel=j;S.q[j]=+i.value-K.OFF[j];mark();sync()})});
+[0,1,2].forEach(k=>$(['tx','ty','tz'][k]).addEventListener('input',e=>{S.p[k]=+e.target.value;replan()}));
+$('tr').oninput=e=>{S.roll=+e.target.value-90;replan()};$('pitch').oninput=e=>{S.pitch=+e.target.value;S.auto=false;replan()};$('auto').onchange=e=>{S.auto=e.target.checked;replan()};
+$('speed').oninput=e=>{S.v=+e.target.value;replan(true)};$('grip').oninput=e=>{S.grip=+e.target.value;sync()};
+for(const l of['line','joint'])$(l).onclick=()=>{S.line=l==='line';replan()};
+$('mfk').onclick=()=>mode('fk');$('mik').onclick=()=>mode('ik');
+$('undo').onclick=()=>{const q=undo.pop();if(q){S.q=q;trail=[];mark();sync()}$('undo').disabled=!undo.length};
+$('straight').onclick=()=>{push();S.q=[0,90,0,0,0];trail=[];mark();sync()};$('clear').onclick=()=>{trail=[];sync()};
+$('play').onclick=()=>{if(playing){playing=false;sync();return}if(!plan||!plan.ok)return;if(u>=1)u=0;if(calm){seek(1);return}playing=true;last=0;sync();wake()};
+$('back').onclick=()=>{playing=false;seek(0)};
+for(const[k,,a,b]of DIM){const i=$('d-'+k);i.onchange=()=>{const v=parseFloat(i.value);S.D[k]=isFinite(v)?Math.min(b,Math.max(a,v)):S.D[k];i.value=S.D[k];dimsChanged()}}
+$('reset').onclick=()=>{S.D={...K.DEF};dimsChanged()};
+function dimsChanged(){for(const[k]of DIM)$('d-'+k).value=S.D[k];trail=[];if(V3)V3.rebuild();if(S.mode==='ik')replan();else sync()}
+$('copy').onclick=async()=>{const t='time_s,'+NAME.map((_,j)=>'servo'+(j+1)).join()+'\n'+rows().map(r=>r.join()).join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='انتسخ'}catch(e){$('copy').textContent='ما قدرت أنسخ، حدّد الجدول وانسخه'}setTimeout(()=>$('copy').textContent='انسخ الجدول',1800)};
+function select(j){if(S.sel!==j){S.sel=j;sync()}}
+function mark(){const t=K.fk(S.D,S.q).tip,l=trail[trail.length-1];if(!l||Math.hypot(...t.map((v,k)=>v-l[k]))>1.5){trail.push(t);if(trail.length>1500)trail.shift()}}
+function mode(m){S.mode=m;playing=false;if(m==='ik')replan();else{trail=[K.fk(S.D,S.q).tip];sync()}}
+
+// ---------- planning ----------
+const why=b=>b.k==='reach'?'النقطة برا مدى وصول الذراع':b.k==='floor'?'الذراع رح تخبط بالطاولة':b.k==='base'?'الذراع رح تخبط بقاعدتها':b.k==='limit'?`محرك ${b.j+1} (${NAME[b.j]}) بيطلع برا مداه \u20660–180°\u2069`:`محرك ${b.j+1} (${NAME[b.j]}) لازم يقفز فجأة`;
+function replan(keep){const start=keep&&q0?q0:S.q;playing=false;q0=[...start];plan=K.plan(S.D,q0,{p:S.p,pitch:S.auto?null:S.pitch,roll:S.roll},S.line,S.v);if(keep&&plan.ok&&u>0)S.q=K.at(plan.qs,u);else u=0;charts();sync()}
+function seek(x){if(!plan||!plan.ok)return;u=Math.max(0,Math.min(1,x));S.q=K.at(plan.qs,u);sync()}
+function message(){const m=$('msg');m.className=plan.ok?'':'bad';
+ if(!plan.ok){m.textContent=plan.blocked?`النقطة ممكنة بس الطريق إلها مسكّر: ${why(plan.bad)}. جرّب نقطة بداية ثانية.`:why(plan.bad)+(S.auto||plan.bad.k==='reach'&&far()?'. قرّب النقطة أو غيّر ارتفاعها.':'. جرّب ميلان ثاني أو خليه تلقائي.');return}
+ if(plan.miss){const s=plan.miss.bad;m.textContent=`الخط المستقيم ما بيزبط لآخره: ${s.k==='reach'?'جزء منه برا مدى الوصول':why(s)}. استخدمت حركة المحركات بداله.`;return}
+ const d=plan.qs[K.N].map((v,j)=>Math.abs(v-plan.qs[0][j])),j=d.indexOf(Math.max(...d));m.textContent=d[j]<.5?'راس الملقط واقف على النقطة.':`بتوصل خلال ${plan.T.toFixed(1)} ثانية. أكثر محرك بيتحرك: محرك ${j+1} (${NAME[j]})، \u2066${f0(d[j])}°\u2069.`}
+const far=()=>Math.hypot(Math.hypot(S.p[0],S.p[1])-S.D.a1,S.p[2]-S.D.d1)>S.D.a2+S.D.a3+S.D.L;
+const rows=()=>plan&&plan.ok?Array.from({length:11},(_,i)=>[(plan.T*i/10).toFixed(2),...K.at(plan.qs,i/10).map((v,j)=>f1(v+K.OFF[j]))]):[];
+function charts(){const ok=plan&&plan.ok;NAME.forEach((n,j)=>{const s=$('c'+j),w=s.clientWidth;if(!w)return;s.setAttribute('viewBox',`0 0 ${w} 54`);const y=v=>50-v/180*46;
+ s.innerHTML=[0,90,180].map(v=>`<line x1="0" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`).join('')+(ok?`<polyline fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round" points="${plan.qs.map((q,i)=>`${(i/K.N*w).toFixed(1)},${y(q[j]+K.OFF[j]).toFixed(1)}`).join(' ')}"/><line id="h${j}" y1="0" y2="54" stroke="var(--ink)"/><circle id="k${j}" r="4.5" fill="var(--ac)" stroke="var(--bg)" stroke-width="2"/>`:'')});
+ $('tt').textContent=ok?plan.T.toFixed(1)+' s':'';
+ $('tab').innerHTML=ok?'<table><tr><th>t (s)</th>'+NAME.map((_,j)=>`<th>M${j+1}</th>`).join('')+'</tr>'+rows().map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('')+'</table>':''}
+NAME.forEach((n,j)=>{const s=$('c'+j),go=e=>{if(!plan||!plan.ok)return;playing=false;const r=s.getBoundingClientRect();seek((e.clientX-r.left)/r.width)};s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);go(e)};s.onpointermove=e=>{if(e.buttons)go(e)}});
+const ro=new ResizeObserver(()=>{if(S.mode==='ik'){charts();heads()}});ro.observe($('charts'));
+function heads(){if(plan&&plan.ok)NAME.forEach((n,j)=>{const w=$('c'+j).clientWidth,h=$('h'+j);if(!h)return;const x=u*w;h.setAttribute('x1',x);h.setAttribute('x2',x);$('k'+j).setAttribute('cx',x);$('k'+j).setAttribute('cy',50-(S.q[j]+K.OFF[j])/180*46)})}
+
+// ---------- redraw everything that depends on the state ----------
+function sync(){const D=S.D,q=S.q,f=K.fk(D,q),ik=S.mode==='ik';
+ $('fk').hidden=ik;$('run').hidden=!ik;$('ik').hidden=!ik;$('mfk').setAttribute('aria-pressed',!ik);$('mik').setAttribute('aria-pressed',ik);
+ if(ik&&!$('c0').firstChild)charts();
+ NAME.forEach((n,j)=>{const a=q[j]+K.OFF[j];if(document.activeElement!==$('m'+j)||Math.abs($('m'+j).value-a)>1)$('m'+j).value=a;$('v-m'+j).textContent=f0(a)+'°';$('cv'+j).textContent=f0(a)+'°';$('r-m'+j).classList.toggle('on',S.sel===j)});
+ ['tx','ty','tz'].forEach((i,k)=>{$(i).value=S.p[k];$('v-'+i).textContent=f0(S.p[k])+' mm'});$('tr').value=S.roll+90;$('v-tr').textContent=f0(S.roll+90)+'°';
+ $('auto').checked=S.auto;let pv=S.pitch;if(S.auto&&plan&&plan.ok){const e=K.fk(D,plan.qs[K.N]);pv=K.wrap(e.r<0?180-e.phi:e.phi)}$('pv').textContent=f0(pv)+'°';$('pitch').value=pv;
+ $('line').setAttribute('aria-pressed',S.line);$('joint').setAttribute('aria-pressed',!S.line);$('speed').value=S.v;$('sv').textContent=S.v+'°/s';$('grip').value=S.grip;$('gv').textContent=S.grip+' mm';
+ if(plan&&ik){message();$('play').disabled=!plan.ok;$('back').disabled=!plan.ok||u===0;$('play').textContent=playing?'وقّف':u>=1?'عيد الحركة':'شغّل الحركة';$('tm').textContent=plan.ok?(u*plan.T).toFixed(2)+' s':'';heads()}
+ $('undo').disabled=!undo.length;
+ const hit=K.check(D,q);$('read').innerHTML='<span>'+['X','Y','Z'].map((n,k)=>`${n}&nbsp;${f0(f.tip[k])}`).join(' &nbsp;')+' mm</span>'+(hit&&!ik?`<span dir="rtl" style="background:#a8200d;color:#fff">${hit.k==='floor'?'خابطة بالطاولة':'خابطة بالقاعدة'}</span>`:'');
+ math(f);if(V3)V3.update(f);save()}
+function math(f){const D=S.D,q=S.q,b=v=>`<i>${f1(v)}</i>`,t=(n)=>`θ<sub>${n}</sub>`;
+ const al=[90,0,0,90,0],A=K.dh(D)(q);$('dh').innerHTML='<table><tr><th>i</th><th>θ</th><th>d</th><th>a</th><th>α</th></tr>'+A.map((r,i)=>`<tr><td>${i+1}</td><td>θ${i+1}${i===3?' + 90°':''} = ${f1(r[0])}°</td><td>${f1(r[1])}</td><td>${f1(r[2])}</td><td>${al[i]}°</td></tr>`).join('')+'</table>';
+ $('efk').innerHTML=[`φ = ${t(2)} + ${t(3)} + ${t(4)} = ${b(f.phi)}°`,`r = a<sub>1</sub> + a<sub>2</sub> cos ${t(2)} + a<sub>3</sub> cos(${t(2)}+${t(3)}) + L cos φ = ${b(f.r)}`,`x = r cos ${t(1)} = ${b(f.tip[0])}`,`y = r sin ${t(1)} = ${b(f.tip[1])}`,`z = d<sub>1</sub> + a<sub>2</sub> sin ${t(2)} + a<sub>3</sub> sin(${t(2)}+${t(3)}) + L sin φ = ${b(f.tip[2])}`].map(x=>`<div>${x}</div>`).join('');
+ const rw=f.rw-D.a1,zw=f.zw-D.d1,c=(rw*rw+zw*zw-D.a2**2-D.a3**2)/(2*D.a2*D.a3);
+ $('eik').innerHTML=[`${t(1)} = atan2(y, x) = ${b(q[0])}°`,`r = ±√(x² + y²) = ${b(f.r)}`,`r<sub>w</sub> = r − a<sub>1</sub> − L cos φ = ${b(rw)}`,`z<sub>w</sub> = z − d<sub>1</sub> − L sin φ = ${b(zw)}`,`c<sub>3</sub> = (r<sub>w</sub>² + z<sub>w</sub>² − a<sub>2</sub>² − a<sub>3</sub>²) / (2 a<sub>2</sub> a<sub>3</sub>) = <i>${c.toFixed(3)}</i>`,`${t(3)} = ± acos(c<sub>3</sub>) = ${b(q[2])}°`,`${t(2)} = atan2(z<sub>w</sub>, r<sub>w</sub>) − atan2(a<sub>3</sub> sin ${t(3)}, a<sub>2</sub> + a<sub>3</sub> cos ${t(3)}) = ${b(q[1])}°`,`${t(4)} = φ − ${t(2)} − ${t(3)} = ${b(q[3])}°`,`${t(5)} = roll = ${b(q[4])}°`].map(x=>`<div>${x}</div>`).join('');
+ $('mat').innerHTML='<table>'+K.T05(D,q).map(r=>'<tr>'+r.map((v,k)=>`<td>${k<3?(Math.abs(v)<5e-4?0:v).toFixed(3):f1(v)}</td>`).join('')+'</tr>').join('')+'</table>'}
+
+// ---------- 3D ----------
+let last=0,raf=0;function wake(){if(!raf&&V3)raf=requestAnimationFrame(tick);else if(!V3&&playing){playing=false;seek(1)}}
+function tick(t){raf=0;if(playing){if(last)u=Math.min(1,u+(t-last)/1000/plan.T);last=t;S.q=K.at(plan.qs,u);if(u>=1)playing=false;sync()}V3.draw();if(playing)wake()}
+function start3d(){
+ if(!window.THREE||!THREE.OrbitControls){$('load').textContent='ما تحمّلت مكتبة الرسم. حدّث الصفحة، والحسابات تحت شغالة.';return}
+ const T=THREE,st=$('stage');let R;try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('load').textContent='المتصفح ما بيدعم WebGL، والحسابات تحت شغالة.';return}
+ R.setPixelRatio(Math.min(2,devicePixelRatio));R.outputEncoding=T.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;st.prepend(R.domElement);$('load').remove();
+ const sc=new T.Scene();sc.background=new T.Color(0xc9c3b7);const cam=new T.PerspectiveCamera(36,1,10,5000);cam.up.set(0,0,1);const oc=new T.OrbitControls(cam,R.domElement);oc.minDistance=250;oc.maxDistance=2200;oc.maxPolarAngle=1.62;oc.addEventListener('change',wake);
+ const col=h=>new T.Color(h).convertSRGBToLinear();{const e=new T.Scene();e.background=new T.Color(0x3c3a37);for(const[x,y,z,s,c]of[[0,0,8,6,2.6],[8,3,3,3,2],[-7,-6,4,3,1.6]]){const m=new T.Mesh(new T.BoxGeometry(s,s,.3),new T.MeshBasicMaterial({color:new T.Color(c,c,c)}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)}const g=new T.PMREMGenerator(R);sc.environment=g.fromScene(e,.04).texture}
+ const sun=new T.DirectionalLight(0xfff3df,1.2);sun.position.set(260,380,800);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=1;Object.assign(sun.shadow.camera,{left:-480,right:480,top:480,bottom:-480,near:100,far:1600});sc.add(sun);
+ // wooden table
+ const cv=document.createElement('canvas');cv.width=cv.height=1024;const c=cv.getContext('2d');c.fillStyle='#c78f4f';c.fillRect(0,0,1024,1024);let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<900;i++){const y=rnd()*1024,x=rnd()*1024,l=120+rnd()*500;c.strokeStyle=rnd()<.5?`rgba(122,74,32,${.06+rnd()*.16})`:`rgba(240,200,140,${.05+rnd()*.14})`;c.lineWidth=.6+rnd()*3.5;c.beginPath();c.moveTo(x-l/2,y);c.bezierCurveTo(x-l/6,y+rnd()*9-4,x+l/6,y+rnd()*9-4,x+l/2,y);c.stroke()}
+ const tx=new T.CanvasTexture(cv);tx.encoding=T.sRGBEncoding;tx.anisotropy=8;const wood=new T.MeshStandardMaterial({map:tx,roughness:.62,envMapIntensity:.9}),edge=new T.MeshStandardMaterial({color:col(0x2a1c12)});
+ const tb=new T.Mesh(new T.BoxGeometry(1000,1000,18),[edge,edge,edge,edge,wood,edge]);tb.position.z=-9.2;tb.receiveShadow=true;sc.add(tb);
+ const ln=(pts,mat)=>{const l=new T.Line(new T.BufferGeometry().setFromPoints(pts),mat);sc.add(l);return l},P=(x,y,z)=>new T.Vector3(x,y,z),ink=new T.LineBasicMaterial({color:col(0x3a2412),transparent:true,opacity:.45});
+ for(const r of[100,200,300,400])ln(Array.from({length:97},(_,i)=>P(r*Math.cos(i/48*Math.PI),r*Math.sin(i/48*Math.PI),.4)),ink);ln([P(0,0,.5),P(330,0,.5)],new T.LineBasicMaterial({color:col(0x17130f)}));ln([P(0,0,.5),P(0,330,.5)],new T.LineBasicMaterial({color:col(0x17130f)}));
+ const arm=buildArm(sc);
+ const blue=new T.MeshBasicMaterial({color:col(0x1338c8)}),red=new T.MeshBasicMaterial({color:col(0xc4270f)});
+ const tube=new T.Mesh(new T.BufferGeometry(),blue);sc.add(tube);const ghost=ln([P(0,0,0),P(0,0,1)],new T.LineBasicMaterial({color:col(0x1338c8),transparent:true,opacity:.7})),drop=ln([P(0,0,0),P(0,0,1)],new T.LineBasicMaterial({color:col(0x1338c8)}));
+ const gj=[0,1,2].map(()=>{const m=new T.Mesh(new T.SphereGeometry(5,16,12),new T.MeshBasicMaterial({color:col(0x1338c8),transparent:true,opacity:.55}));sc.add(m);return m});
+ const dots=new T.Group();sc.add(dots);const dg=new T.SphereGeometry(2.6,8,6),dm=[];for(let i=0;i<61;i++){const m=new T.Mesh(dg,blue);dots.add(m);dm.push(m)}
+ const tg=new T.Group();sc.add(tg);const ball=new T.Mesh(new T.SphereGeometry(9,28,20),blue),stem=new T.Mesh(new T.CylinderGeometry(2,2,34,10),blue),head=new T.Mesh(new T.ConeGeometry(7,17,18),blue);stem.rotation.x=head.rotation.x=Math.PI/2;stem.position.z=26;head.position.z=50;
+ const inv=new T.MeshBasicMaterial({visible:false}),hb=new T.Mesh(new T.SphereGeometry(22,10,8),inv),hz=new T.Mesh(new T.SphereGeometry(20,10,8),inv);hz.position.z=50;tg.add(ball,stem,head,hb,hz);
+ const shade=new T.Mesh(new T.RingGeometry(9,12,32),blue);sc.add(shade);
+ const curve=(pts,r)=>{const o=pts.filter((p,i)=>!i||Math.hypot(...p.map((v,k)=>v-pts[i-1][k]))>.4).map(p=>P(...p));return o.length>1?new T.TubeGeometry(new T.CatmullRomCurve3(o),Math.min(400,o.length*2),r,7):new T.BufferGeometry()};
+ let lastPlan,lastTrail=-1,lastMode;
+ // labels
+ $('tags').innerHTML=NAME.map((n,j)=>`<button class="tag" data-j="${j}" aria-label="محرك ${j+1} ${n}">${j+1}</button>`).join('')+'<span class="ax">X</span><span class="ax">Y</span>';
+ const tags=[...document.querySelectorAll('.tag')],axs=[...document.querySelectorAll('.ax')];tags.forEach((b,j)=>b.onclick=()=>{S.sel=j;if(S.mode!=='fk')mode('fk');else sync();$('m'+j).focus({preventScroll:true});$('r-m'+j).scrollIntoView({block:'nearest'})});
+ function place(){const w=st.clientWidth,h=st.clientHeight,f=K.fk(S.D,S.q),ax=f.wrist.map((v,k)=>v+(f.tip[k]-v)*.33),t=S.q[0]*Math.PI/180,sd=[Math.sin(t)*46,-Math.cos(t)*46,0];
+  const at=[[0,0,S.D.d1-55],f.shoulder,f.elbow,f.wrist,ax].map((p,j)=>p.map((v,k)=>v+(j?sd[k]:0)+(j===0&&k<2?sd[k]*.6:0)));const put=(e,p)=>{const v=P(...p).project(cam);e.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px)`};at.forEach((p,j)=>{put(tags[j],p);tags[j].classList.toggle('on',S.mode==='fk'&&S.sel===j)});put(axs[0],[348,0,0]);put(axs[1],[0,348,0])}
+ // dragging the target
+ const ray=new T.Raycaster(),m2=new T.Vector2(),pl=new T.Plane(),hit=P(0,0,0);let drag=null,down=null,off=P(0,0,0);
+ const aim=e=>{const r=R.domElement.getBoundingClientRect();m2.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(m2,cam)};
+ const setP=(x,y,z)=>{const c=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v)));S.p=[c(x,-300,420),c(y,-420,420),c(z,0,520)];replan()};
+ R.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(S.mode!=='ik'||!e.isPrimary)return;aim(e);const z=ray.intersectObject(hz)[0],b=ray.intersectObject(hb)[0];if(!z&&!b)return;drag=z&&(!b||z.distance<b.distance)?'z':'xy';const n=drag==='xy'?P(0,0,1):cam.getWorldDirection(P(0,0,0)).setZ(0).normalize();pl.setFromNormalAndCoplanarPoint(n,P(...S.p));if(!ray.ray.intersectPlane(pl,hit)){drag=null;return}off.set(...S.p).sub(hit);oc.enabled=false;R.domElement.setPointerCapture(e.pointerId);e.stopImmediatePropagation()},true);
+ R.domElement.addEventListener('pointermove',e=>{if(!drag){return}aim(e);if(!ray.ray.intersectPlane(pl,hit))return;hit.add(off);drag==='z'?setP(S.p[0],S.p[1],hit.z):setP(hit.x,hit.y,S.p[2])});
+ const up=e=>{if(drag){drag=null;oc.enabled=true;down=null;return}if(down&&S.mode==='ik'&&e.type==='pointerup'&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){aim(e);const h=ray.intersectObject(tb)[0];if(h&&h.point.z>-1)setP(h.point.x,h.point.y,S.p[2])}down=null};R.domElement.addEventListener('pointerup',up);R.domElement.addEventListener('pointercancel',up);
+ const view=v=>{const k=Math.max(1,1.15/cam.aspect);oc.target.set(v==='top'?60:70,0,v==='top'?0:v==='side'?235:140);const d={iso:[660,-690,450],side:[70,-1150,190],top:[59,0,1150]}[v];cam.position.set(oc.target.x+(d[0]-70)*k,d[1]*k,oc.target.z+(d[2]-125)*k);oc.update();wake()};
+ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
+ V3={rebuild(){arm.build(S.D);lastPlan=0;lastTrail=-1},
+  update(f){arm.pose(S.q,S.grip/55);const ik=S.mode==='ik',ok=ik&&plan&&plan.ok;tg.visible=shade.visible=drop.visible=ik;ghost.visible=ok&&u<1;gj.forEach(m=>m.visible=ok&&u<1);dots.visible=!ik;
+   if(ik){tg.position.set(...S.p);shade.position.set(S.p[0],S.p[1],.6);drop.geometry.setFromPoints([P(S.p[0],S.p[1],0),P(...S.p)]);ball.material=stem.material=head.material=ok?blue:red;
+    if(plan!==lastPlan||lastMode!=='ik'){tube.geometry.dispose();tube.geometry=ok?curve(plan.qs.map(q=>K.fk(S.D,q).tip),2.4):new T.BufferGeometry();if(ok){const g=K.fk(S.D,plan.qs[K.N]);ghost.geometry.dispose();ghost.geometry=new T.BufferGeometry().setFromPoints([g.shoulder,g.elbow,g.wrist,g.tip].map(p=>P(...p)));[g.shoulder,g.elbow,g.wrist].forEach((p,i)=>gj[i].position.set(...p))}}lastPlan=plan}
+   else{const j=S.sel;dm.forEach((m,i)=>{const q=[...S.q];q[j]=K.LO[j]+i*3;m.position.set(...K.fk(S.D,q).tip)});tube.geometry.dispose();tube.geometry=curve(trail,1.8)}
+   lastMode=S.mode;wake()},
+  draw(){R.render(sc,cam);place()},tip:()=>arm.tip()};
+ const rs=new ResizeObserver(()=>{const w=st.clientWidth,h=st.clientHeight;const first=!rs.done;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(first){rs.done=true;view('iso')}wake()});rs.observe(st);
+ V3.rebuild()}
+function boot(d){if(d&&d.D)load(d);else try{load(JSON.parse(localStorage.getItem('arm-sim')))}catch(e){}
+ for(const[k]of DIM)$('d-'+k).value=S.D[k];start3d();mode(S.mode);window.armSim={S,get tip(){return V3&&V3.tip()}}}
+boot();
+}</script></body></html>
