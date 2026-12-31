@@ -25,7 +25,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visi
 button[aria-pressed=true],.go{background:var(--ac);color:var(--on);border-color:var(--ac)}button:disabled{opacity:.45;cursor:default}
 #panel{padding:16px 16px 36px}
 .msg{padding:10px 12px;border-radius:7px;background:var(--soft);margin:12px 0;min-height:70px}.msg.bad{color:var(--bad);font-weight:500}
-#tabs{grid-template-columns:1.25fr 1fr .85fr}#tabs button{padding:0 6px}
+#tabs{grid-template-columns:1.2fr .8fr 1fr 1fr}#tabs button,#tabs a{padding:0 4px}#tabs a{font-weight:500;min-height:44px;border-radius:7px;border:1.5px solid var(--line);color:var(--ac);text-decoration:none;display:grid;place-items:center}#tabs a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 #grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));direction:ltr;max-width:440px;margin-inline:auto;border:6px solid #4a2a1a;border-radius:4px}
 #grid button{position:relative;aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:0;background:#e9cf9f;font:clamp(26px,8.4vw,38px)/1 "Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols","DejaVu Sans",sans-serif;color:#2a1710}#grid .dk{background:#a8703f}
 #grid .pw{color:#fffaf0;-webkit-text-stroke:1.2px #2a1710}#grid .sel{box-shadow:inset 0 0 0 4px #1338c8}#grid .to{background:#1338c8}#grid .to.pb{color:#0a0605}
@@ -59,7 +59,7 @@ summary{cursor:pointer;min-height:44px;padding-top:9px;font-weight:500}
 <section id="stage" aria-label="مشهد الذراع ثلاثي الأبعاد"><div id="load">عم بحمّل المشهد ثلاثي الأبعاد…</div><div id="tags"></div>
 <div id="top"><h1>محاكاة الذراع</h1><div id="views"><button data-v="iso">مائل</button><button data-v="side">جنب</button><button data-v="top">فوق</button></div></div><div id="read" dir="ltr"></div><div id="run"><button id="back">للبداية</button><button class="go" id="play">شغّل الحركة</button></div></section>
 <section id="panel">
-<div class="seg" id="tabs"><button id="mfk" aria-pressed="false">حرّك المحركات</button><button id="mik" aria-pressed="true">حدّد نقطة</button><button id="mch" aria-pressed="false">شطرنج</button></div>
+<div class="seg" id="tabs"><button id="mfk" aria-pressed="false">المحركات</button><button id="mik" aria-pressed="true">نقطة</button><button id="mch" aria-pressed="false">شطرنج</button><a id="mln" href="learn.html">الدروس</a></div>
 <div id="fk" hidden><p>حرّك أي محرك وشوف وين بيروح راس الملقط. الخط المتقطع هو كل النقاط اللي بيوصلها الراس إذا لفّ المحرك المختار لحاله.</p><div id="motors"></div><div class="wrapb"><button id="undo">تراجع</button><button id="straight">وضعية الصورة (كله 90°)</button><button id="clear">امسح الأثر</button></div></div>
 <div id="ik"><p>اسحب الكرة الزرقا أو السهم اللي فوقها، أو المس أي مكان على الطاولة.</p>
 <div id="target"></div>

@@ -15,11 +15,14 @@
 | `web/kin.js` | النموذج الرياضي: DH وFK وIK وتخطيط المسار |
 | `web/arm3d.js` | رسم الذراع 3D |
 | `web/index.html` | الصفحة والتحكم |
+| `web/learn.html` | تبويبة الدروس: 26 درس تفاعلي |
+| `web/methods.js` | طرق IK الثانية للمقارنة: الجاكوبيان، CCD، FABRIK، جدول |
 | `web/chess-plan.js` | تخطيط المسك والنقل بين المربعات |
 | `web/chess3d.js` | مجسمات الأحجار والرقعة |
 | `web/chess-ui.js` | مود الشطرنج: اختيار الحركة وتشغيلها |
 | `web/vendor/` | three.js r128 (رخصة MIT) وchess.js 0.10.3 (رخصة BSD) |
 | `test/kin.test.js` | فحص حسابات FK وIK |
+| `test/methods.test.js` | مقارنة طرق IK وفحص الجاكوبيان |
 | `test/chess.test.js` | فحص نقلات عشوائية على الرقعة |
 
 ## الأبعاد
