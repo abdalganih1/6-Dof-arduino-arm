@@ -85,11 +85,11 @@ function buildArm(scene) {
       fing.push({ s, drv, pas, f });
     }
   }
-  function pose(q, grip) { // grip: 0 closed .. 1 open
+  function pose(q, gap) { // gap between the finger tips in mm, 0..52
     const r = Math.PI / 180;
     J[0].rotation.z = q[0] * r; J[1].rotation.y = -q[1] * r; J[2].rotation.y = -q[2] * r; J[3].rotation.y = -q[3] * r; J[4].rotation.x = q[4] * r;
-    const a = (4.7 + grip * 65) * r;
+    const a = Math.asin(Math.min(.985, (2.4 + gap / 2) / 29.3));
     for (const { s, drv, pas, f } of fing) { drv.rotation.z = pas.rotation.z = s * a; f.position.set(25 + 29.3 * Math.cos(a), s * (14 + 29.3 * Math.sin(a)), 0); }
   }
-  return { build, pose, tip: D => { rootG.updateMatrixWorld(true); return J[4].localToWorld(V(107, 0, 0)); } };
+  return { build, pose, lift: h => { rootG.position.z = h; }, tool: () => { rootG.updateMatrixWorld(true); return J[4]; }, tip: D => { rootG.updateMatrixWorld(true); return J[4].localToWorld(V(107, 0, 0)); } };
 }

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محاكاة الذراع</title>
-<meta name="description" content="محاكاة ثلاثية الأبعاد لذراع روبوت بخمسة محاور وملقط: حرّك المحركات (FK) أو حدّد نقطة وشوف المسار (IK).">
+<meta name="description" content="محاكاة ثلاثية الأبعاد لذراع روبوت بخمسة محاور وملقط، مع مود شطرنج: حرّك المحركات (FK) أو حدّد نقطة وشوف المسار (IK).">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap">
 <style>
@@ -24,6 +24,15 @@ button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border-radius
 button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 button[aria-pressed=true],.go{background:var(--ac);color:var(--on);border-color:var(--ac)}button:disabled{opacity:.45;cursor:default}
 #panel{padding:16px 16px 36px}
+.msg{padding:10px 12px;border-radius:7px;background:var(--soft);margin:12px 0;min-height:70px}.msg.bad{color:var(--bad);font-weight:500}
+#tabs{grid-template-columns:1.25fr 1fr .85fr}#tabs button{padding:0 6px}
+#grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));direction:ltr;max-width:440px;margin-inline:auto;border:6px solid #4a2a1a;border-radius:4px}
+#grid button{position:relative;aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:0;background:#e9cf9f;font:clamp(26px,8.4vw,38px)/1 "Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols","DejaVu Sans",sans-serif;color:#2a1710}#grid .dk{background:#a8703f}
+#grid .pw{color:#fffaf0;-webkit-text-stroke:1.2px #2a1710}#grid .sel{box-shadow:inset 0 0 0 4px #1338c8}#grid .to{background:#1338c8}#grid .to.pb{color:#0a0605}
+#grid .dt::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#1338c8}#grid .cp{box-shadow:inset 0 0 0 4px #1338c8aa}#grid .out{background-image:repeating-linear-gradient(45deg,#0006 0 3px,#0000 3px 9px)}
+#grid i,#grid b{position:absolute;font:500 11px/1 "Readex Pro",Tahoma,sans-serif;color:#2a1710;-webkit-text-stroke:0;top:2px;left:3px}#grid b{top:auto;left:auto;bottom:2px;right:3px}
+#live{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0;padding:10px 0;text-align:center;font-size:14px}#live div{background:var(--soft);border-radius:6px;padding:6px 2px}#live dt{color:var(--mute)}#live dd{margin:0;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums}
+#ch .dim{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:6px 0 12px}#ch .dim label{font-size:14px;line-height:1.35;margin-bottom:4px}#ch .dim input{font-size:18px;min-height:46px}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:14px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:9px 0;border-top:1px solid var(--line)}
 .row label{font-weight:500}.row>input[type=range]{grid-column:1/-1}.row small{color:var(--mute);font-size:14px;font-weight:400}
@@ -50,7 +59,7 @@ summary{cursor:pointer;min-height:44px;padding-top:9px;font-weight:500}
 <section id="stage" aria-label="مشهد الذراع ثلاثي الأبعاد"><div id="load">عم بحمّل المشهد ثلاثي الأبعاد…</div><div id="tags"></div>
 <div id="top"><h1>محاكاة الذراع</h1><div id="views"><button data-v="iso">مائل</button><button data-v="side">جنب</button><button data-v="top">فوق</button></div></div><div id="read" dir="ltr"></div><div id="run"><button id="back">للبداية</button><button class="go" id="play">شغّل الحركة</button></div></section>
 <section id="panel">
-<div class="seg"><button id="mfk" aria-pressed="false">حرّك المحركات</button><button id="mik" aria-pressed="true">حدّد نقطة</button></div>
+<div class="seg" id="tabs"><button id="mfk" aria-pressed="false">حرّك المحركات</button><button id="mik" aria-pressed="true">حدّد نقطة</button><button id="mch" aria-pressed="false">شطرنج</button></div>
 <div id="fk" hidden><p>حرّك أي محرك وشوف وين بيروح راس الملقط. الخط المتقطع هو كل النقاط اللي بيوصلها الراس إذا لفّ المحرك المختار لحاله.</p><div id="motors"></div><div class="wrapb"><button id="undo">تراجع</button><button id="straight">وضعية الصورة (كله 90°)</button><button id="clear">امسح الأثر</button></div></div>
 <div id="ik"><p>اسحب الكرة الزرقا أو السهم اللي فوقها، أو المس أي مكان على الطاولة.</p>
 <div id="target"></div>
@@ -59,9 +68,13 @@ summary{cursor:pointer;min-height:44px;padding-top:9px;font-weight:500}
 <div id="msg" role="status"></div>
 <div id="charts"></div>
 <div class="axt"><span></span><div><span>0 s</span><span id="tm"></span><span id="tt"></span></div></div>
-<div class="row" style="margin-top:10px"><label for="speed">أقصى سرعة محرك</label><span class="val" id="sv"></span><input type="range" id="speed" min="20" max="300" step="10" value="90"></div>
 <details><summary>جدول الزوايا على طول المسار</summary><div class="scroll" id="tab"></div><div class="wrapb"><button id="copy">انسخ الجدول</button></div></details></div>
-<div class="row"><label for="grip">الملقط</label><span class="val" id="gv"></span><input type="range" id="grip" min="0" max="55" value="30"></div>
+<div id="ch" hidden><p>اختار حجر ومكانه، من هون أو من الرقعة فوق، واضغط Start.</p><div id="grid"></div><div id="cmsg" class="msg" role="status"></div>
+<dl id="live"></dl><div class="wrapb"><button id="cundo">تراجع</button><button id="cnew">رقعة جديدة</button></div>
+<div class="row"><label><input type="checkbox" id="cfree">حركة حرة بدون قوانين الشطرنج</label></div>
+<div class="row"><label>مقاسات الرقعة <small>بالمليمتر</small></label></div><div class="dim"><div><label for="c-s">ضلع المربع</label><input id="c-s" type="number" inputmode="decimal" min="18" max="30"></div><div><label for="c-x0">من محور القاعدة لأول صف</label><input id="c-x0" type="number" inputmode="decimal" min="60" max="160"></div><div><label for="c-H">ارتفاع القاعدة تحت الذراع</label><input id="c-H" type="number" inputmode="decimal" min="0" max="200"></div></div><p id="creach"></p></div>
+<div class="row" id="rspeed"><label for="speed">أقصى سرعة محرك</label><span class="val" id="sv"></span><input type="range" id="speed" min="20" max="300" step="10" value="90"></div>
+<div class="row" id="rgrip"><label for="grip">الملقط</label><span class="val" id="gv"></span><input type="range" id="grip" min="0" max="52" value="30"></div>
 </section></div>
 <section class="band wood"><h2>أبعاد ذراعك</h2><p>هاي الأطوال مقدّرة من الصورة، مش مقاسة. قيس من مركز محور لمركز محور وحط أرقامك، وكل الحسابات والرسم بيتعدلوا فوراً. راس الملقط محسوب وهو مسكّر، ولما يفتح برجع لورا شوي.</p><div class="dim" id="dims"></div><button id="reset">رجّع التقديرات</button></section>
 <section class="band"><h2>النموذج الرياضي</h2><p>الأرقام الملوّنة حيّة: بتتغير مع وضعية الذراع فوق. زاوية المحرك الحقيقي (السيرفو) هي θ + 90° لكل المحركات، ما عدا محرك 2 زاويته هي θ₂ نفسها.</p>
@@ -71,15 +84,15 @@ summary{cursor:pointer;min-height:44px;padding-top:9px;font-weight:500}
 <div><h3>مصفوفة التحويل الكاملة</h3><div class="scroll" id="mat"></div><p style="margin-top:10px">أول ثلاث أعمدة اتجاه الملقط، والعمود الأخير مكان راسه بالمليمتر.</p></div></div></section>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="kin.js"></script><script src="arm3d.js"></script>
+<script src="kin.js"></script><script src="arm3d.js"></script><script src="vendor/chess.js"></script><script src="chess-plan.js"></script><script src="chess3d.js"></script><script src="chess-ui.js"></script>
 <script>{
 const $=i=>document.getElementById(i),K=Kin,NAME=['القاعدة','الكتف','الكوع','الرسغ','لفة الملقط'],HOME=[0,110,-70,-70,0];
 const f1=v=>(Math.abs(v)<.05?0:v).toFixed(1),f0=v=>String(Math.round(v)||0),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const S={D:{...K.DEF},q:[...HOME],p:[200,-150,25],roll:0,auto:true,pitch:-60,line:true,v:90,grip:30,mode:'ik',sel:0};
 const num=(v,a,b)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b;
-function load(d){if(!d||!d.D)return;for(const k in S.D)if(num(d.D[k],0,400))S.D[k]=d.D[k];if(d.q&&d.q.length===5&&d.q.every((v,j)=>num(v,K.LO[j],K.HI[j])))S.q=d.q;if(d.p&&d.p.length===3&&d.p.every(v=>num(v,-500,700)))S.p=d.p;for(const[k,a,b]of[['roll',-90,90],['pitch',-90,90],['v',20,300],['grip',0,55],['sel',0,4]])if(num(d[k],a,b))S[k]=d[k];for(const k of['auto','line'])if(typeof d[k]==='boolean')S[k]=d[k];if(d.mode==='fk'||d.mode==='ik')S.mode=d.mode}
+function load(d){if(!d||!d.D)return;for(const k in S.D)if(num(d.D[k],0,400))S.D[k]=d.D[k];if(d.q&&d.q.length===5&&d.q.every((v,j)=>num(v,K.LO[j],K.HI[j])))S.q=d.q;if(d.p&&d.p.length===3&&d.p.every(v=>num(v,-500,700)))S.p=d.p;for(const[k,a,b]of[['roll',-90,90],['pitch',-90,90],['v',20,300],['grip',0,55],['sel',0,4]])if(num(d[k],a,b))S[k]=d[k];for(const k of['auto','line'])if(typeof d[k]==='boolean')S[k]=d[k];if(['fk','ik','ch'].includes(d.mode))S.mode=d.mode;if(d.chess)S.chess=d.chess}
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('arm-sim',JSON.stringify(S))}catch(e){}},300)};
-let plan=null,u=0,playing=false,q0=null,undo=[],trail=[],V3=null;
+let CM=null;const curD=()=>S.mode==='ch'?CM.D:S.D;let plan=null,u=0,playing=false,q0=null,undo=[],trail=[],V3=null;
 
 // ---------- controls ----------
 const slider=(id,name,sub,a,b,unit)=>`<div class="row" id="r-${id}"><label for="${id}">${name} <small>${sub}</small></label><span class="val" id="v-${id}"></span><div class="sl"><button data-d="-1" data-i="${id}" aria-label="نقّص ${name}">−</button><input type="range" id="${id}" min="${a}" max="${b}" step="1"><button data-d="1" data-i="${id}" aria-label="زوّد ${name}">+</button></div></div>`;
@@ -93,20 +106,20 @@ const push=()=>{undo.push([...S.q]);if(undo.length>60)undo.shift();$('undo').dis
 NAME.forEach((n,j)=>{const i=$('m'+j);i.addEventListener('pointerdown',()=>{push();select(j)});i.addEventListener('focus',()=>select(j));i.addEventListener('input',()=>{S.sel=j;S.q[j]=+i.value-K.OFF[j];mark();sync()})});
 [0,1,2].forEach(k=>$(['tx','ty','tz'][k]).addEventListener('input',e=>{S.p[k]=+e.target.value;replan()}));
 $('tr').oninput=e=>{S.roll=+e.target.value-90;replan()};$('pitch').oninput=e=>{S.pitch=+e.target.value;S.auto=false;replan()};$('auto').onchange=e=>{S.auto=e.target.checked;replan()};
-$('speed').oninput=e=>{S.v=+e.target.value;replan(true)};$('grip').oninput=e=>{S.grip=+e.target.value;sync()};
+$('speed').oninput=e=>{S.v=+e.target.value;if(S.mode==='ik')replan(true);else{CM.speed();sync()}};$('grip').oninput=e=>{S.grip=+e.target.value;sync()};
 for(const l of['line','joint'])$(l).onclick=()=>{S.line=l==='line';replan()};
-$('mfk').onclick=()=>mode('fk');$('mik').onclick=()=>mode('ik');
+$('mfk').onclick=()=>mode('fk');$('mik').onclick=()=>mode('ik');$('mch').onclick=()=>mode('ch');
 $('undo').onclick=()=>{const q=undo.pop();if(q){S.q=q;trail=[];mark();sync()}$('undo').disabled=!undo.length};
 $('straight').onclick=()=>{push();S.q=[0,90,0,0,0];trail=[];mark();sync()};$('clear').onclick=()=>{trail=[];sync()};
-$('play').onclick=()=>{if(playing){playing=false;sync();return}if(!plan||!plan.ok)return;if(u>=1)u=0;if(calm){seek(1);return}playing=true;last=0;sync();wake()};
+$('play').onclick=()=>{if(S.mode==='ch'){CM.start();return}if(playing){playing=false;sync();return}if(!plan||!plan.ok)return;if(u>=1)u=0;if(calm){seek(1);return}playing=true;last=0;sync();wake()};
 $('back').onclick=()=>{playing=false;seek(0)};
 for(const[k,,a,b]of DIM){const i=$('d-'+k);i.onchange=()=>{const v=parseFloat(i.value);S.D[k]=isFinite(v)?Math.min(b,Math.max(a,v)):S.D[k];i.value=S.D[k];dimsChanged()}}
 $('reset').onclick=()=>{S.D={...K.DEF};dimsChanged()};
-function dimsChanged(){for(const[k]of DIM)$('d-'+k).value=S.D[k];trail=[];if(V3)V3.rebuild();if(S.mode==='ik')replan();else sync()}
+function dimsChanged(){for(const[k]of DIM)$('d-'+k).value=S.D[k];trail=[];CM.dims();if(V3)V3.rebuild();if(S.mode==='ch')CM.enter();else if(S.mode==='ik')replan();else sync()}
 $('copy').onclick=async()=>{const t='time_s,'+NAME.map((_,j)=>'servo'+(j+1)).join()+'\n'+rows().map(r=>r.join()).join('\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='انتسخ'}catch(e){$('copy').textContent='ما قدرت أنسخ، حدّد الجدول وانسخه'}setTimeout(()=>$('copy').textContent='انسخ الجدول',1800)};
 function select(j){if(S.sel!==j){S.sel=j;sync()}}
 function mark(){const t=K.fk(S.D,S.q).tip,l=trail[trail.length-1];if(!l||Math.hypot(...t.map((v,k)=>v-l[k]))>1.5){trail.push(t);if(trail.length>1500)trail.shift()}}
-function mode(m){S.mode=m;playing=false;if(m==='ik')replan();else{trail=[K.fk(S.D,S.q).tip];sync()}}
+function mode(m){const was=S.mode;if(was==='ch'&&m!=='ch')CM.leave();S.mode=m;playing=false;if(V3){V3.scene();if((was==='ch')!==(m==='ch'))V3.view('iso')}if(m==='ch'){CM.enter();return}if(m==='ik')replan();else{trail=[K.fk(S.D,S.q).tip];sync()}}
 
 // ---------- planning ----------
 const why=b=>b.k==='reach'?'النقطة برا مدى وصول الذراع':b.k==='floor'?'الذراع رح تخبط بالطاولة':b.k==='base'?'الذراع رح تخبط بقاعدتها':b.k==='limit'?`محرك ${b.j+1} (${NAME[b.j]}) بيطلع برا مداه \u20660–180°\u2069`:`محرك ${b.j+1} (${NAME[b.j]}) لازم يقفز فجأة`;
@@ -127,8 +140,9 @@ const ro=new ResizeObserver(()=>{if(S.mode==='ik'){charts();heads()}});ro.observ
 function heads(){if(plan&&plan.ok)NAME.forEach((n,j)=>{const w=$('c'+j).clientWidth,h=$('h'+j);if(!h)return;const x=u*w;h.setAttribute('x1',x);h.setAttribute('x2',x);$('k'+j).setAttribute('cx',x);$('k'+j).setAttribute('cy',50-(S.q[j]+K.OFF[j])/180*46)})}
 
 // ---------- redraw everything that depends on the state ----------
-function sync(){const D=S.D,q=S.q,f=K.fk(D,q),ik=S.mode==='ik';
- $('fk').hidden=ik;$('run').hidden=!ik;$('ik').hidden=!ik;$('mfk').setAttribute('aria-pressed',!ik);$('mik').setAttribute('aria-pressed',ik);
+function sync(){const D=curD(),q=S.q,f=K.fk(D,q),ik=S.mode==='ik',ch=S.mode==='ch';
+ $('fk').hidden=ik||ch;$('run').hidden=!ik&&!ch;$('back').hidden=ch;$('ik').hidden=!ik;$('ch').hidden=$('rspeed').hidden=!ch;$('rspeed').hidden=!ik&&!ch;$('rgrip').hidden=ch;$('mfk').setAttribute('aria-pressed',!ik&&!ch);$('mch').setAttribute('aria-pressed',ch);
+ if(ch){$('play').disabled=!CM.ready&&!CM.busy;$('play').textContent=CM.running?'وقّف':CM.busy?'كمّل':'Start';$('live').innerHTML=NAME.map((n,j)=>`<div><dt>محرك ${j+1}</dt><dd>${f0(q[j]+K.OFF[j])}°</dd></div>`).join('')}$('mik').setAttribute('aria-pressed',ik);
  if(ik&&!$('c0').firstChild)charts();
  NAME.forEach((n,j)=>{const a=q[j]+K.OFF[j];if(document.activeElement!==$('m'+j)||Math.abs($('m'+j).value-a)>1)$('m'+j).value=a;$('v-m'+j).textContent=f0(a)+'°';$('cv'+j).textContent=f0(a)+'°';$('r-m'+j).classList.toggle('on',S.sel===j)});
  ['tx','ty','tz'].forEach((i,k)=>{$(i).value=S.p[k];$('v-'+i).textContent=f0(S.p[k])+' mm'});$('tr').value=S.roll+90;$('v-tr').textContent=f0(S.roll+90)+'°';
@@ -136,9 +150,9 @@ function sync(){const D=S.D,q=S.q,f=K.fk(D,q),ik=S.mode==='ik';
  $('line').setAttribute('aria-pressed',S.line);$('joint').setAttribute('aria-pressed',!S.line);$('speed').value=S.v;$('sv').textContent=S.v+'°/s';$('grip').value=S.grip;$('gv').textContent=S.grip+' mm';
  if(plan&&ik){message();$('play').disabled=!plan.ok;$('back').disabled=!plan.ok||u===0;$('play').textContent=playing?'وقّف':u>=1?'عيد الحركة':'شغّل الحركة';$('tm').textContent=plan.ok?(u*plan.T).toFixed(2)+' s':'';heads()}
  $('undo').disabled=!undo.length;
- const hit=K.check(D,q);$('read').innerHTML='<span>'+['X','Y','Z'].map((n,k)=>`${n}&nbsp;${f0(f.tip[k])}`).join(' &nbsp;')+' mm</span>'+(hit&&!ik?`<span dir="rtl" style="background:#a8200d;color:#fff">${hit.k==='floor'?'خابطة بالطاولة':'خابطة بالقاعدة'}</span>`:'');
+ const hit=K.check(D,q);$('read').innerHTML='<span>'+['X','Y','Z'].map((n,k)=>`${n}&nbsp;${f0(f.tip[k])}`).join(' &nbsp;')+' mm</span>'+(hit&&!ik&&!ch?`<span dir="rtl" style="background:#a8200d;color:#fff">${hit.k==='floor'?'خابطة بالطاولة':'خابطة بالقاعدة'}</span>`:'');
  math(f);if(V3)V3.update(f);save()}
-function math(f){const D=S.D,q=S.q,b=v=>`<i>${f1(v)}</i>`,t=(n)=>`θ<sub>${n}</sub>`;
+function math(f){const D=curD(),q=S.q,b=v=>`<i>${f1(v)}</i>`,t=(n)=>`θ<sub>${n}</sub>`;
  const al=[90,0,0,90,0],A=K.dh(D)(q);$('dh').innerHTML='<table><tr><th>i</th><th>θ</th><th>d</th><th>a</th><th>α</th></tr>'+A.map((r,i)=>`<tr><td>${i+1}</td><td>θ${i+1}${i===3?' + 90°':''} = ${f1(r[0])}°</td><td>${f1(r[1])}</td><td>${f1(r[2])}</td><td>${al[i]}°</td></tr>`).join('')+'</table>';
  $('efk').innerHTML=[`φ = ${t(2)} + ${t(3)} + ${t(4)} = ${b(f.phi)}°`,`r = a<sub>1</sub> + a<sub>2</sub> cos ${t(2)} + a<sub>3</sub> cos(${t(2)}+${t(3)}) + L cos φ = ${b(f.r)}`,`x = r cos ${t(1)} = ${b(f.tip[0])}`,`y = r sin ${t(1)} = ${b(f.tip[1])}`,`z = d<sub>1</sub> + a<sub>2</sub> sin ${t(2)} + a<sub>3</sub> sin(${t(2)}+${t(3)}) + L sin φ = ${b(f.tip[2])}`].map(x=>`<div>${x}</div>`).join('');
  const rw=f.rw-D.a1,zw=f.zw-D.d1,c=(rw*rw+zw*zw-D.a2**2-D.a3**2)/(2*D.a2*D.a3);
@@ -147,7 +161,7 @@ function math(f){const D=S.D,q=S.q,b=v=>`<i>${f1(v)}</i>`,t=(n)=>`θ<sub>${n}</s
 
 // ---------- 3D ----------
 let last=0,raf=0;function wake(){if(!raf&&V3)raf=requestAnimationFrame(tick);else if(!V3&&playing){playing=false;seek(1)}}
-function tick(t){raf=0;if(playing){if(last)u=Math.min(1,u+(t-last)/1000/plan.T);last=t;S.q=K.at(plan.qs,u);if(u>=1)playing=false;sync()}V3.draw();if(playing)wake()}
+function tick(t){raf=0;if(playing){if(last)u=Math.min(1,u+(t-last)/1000/plan.T);last=t;S.q=K.at(plan.qs,u);if(u>=1)playing=false;sync()}if(CM.running){const dt=last?Math.min(.1,(t-last)/1000):0;last=t;CM.step(dt);sync()}V3.draw();if(playing||CM.running)wake()}
 function start3d(){
  if(!window.THREE||!THREE.OrbitControls){$('load').textContent='ما تحمّلت مكتبة الرسم. حدّث الصفحة، والحسابات تحت شغالة.';return}
  const T=THREE,st=$('stage');let R;try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('load').textContent='المتصفح ما بيدعم WebGL، والحسابات تحت شغالة.';return}
@@ -159,9 +173,9 @@ function start3d(){
  const cv=document.createElement('canvas');cv.width=cv.height=1024;const c=cv.getContext('2d');c.fillStyle='#c78f4f';c.fillRect(0,0,1024,1024);let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<900;i++){const y=rnd()*1024,x=rnd()*1024,l=120+rnd()*500;c.strokeStyle=rnd()<.5?`rgba(122,74,32,${.06+rnd()*.16})`:`rgba(240,200,140,${.05+rnd()*.14})`;c.lineWidth=.6+rnd()*3.5;c.beginPath();c.moveTo(x-l/2,y);c.bezierCurveTo(x-l/6,y+rnd()*9-4,x+l/6,y+rnd()*9-4,x+l/2,y);c.stroke()}
  const tx=new T.CanvasTexture(cv);tx.encoding=T.sRGBEncoding;tx.anisotropy=8;const wood=new T.MeshStandardMaterial({map:tx,roughness:.62,envMapIntensity:.9}),edge=new T.MeshStandardMaterial({color:col(0x2a1c12)});
  const tb=new T.Mesh(new T.BoxGeometry(1000,1000,18),[edge,edge,edge,edge,wood,edge]);tb.position.z=-9.2;tb.receiveShadow=true;sc.add(tb);
- const ln=(pts,mat)=>{const l=new T.Line(new T.BufferGeometry().setFromPoints(pts),mat);sc.add(l);return l},P=(x,y,z)=>new T.Vector3(x,y,z),ink=new T.LineBasicMaterial({color:col(0x3a2412),transparent:true,opacity:.45});
+ let guide=new T.Group();const rings=guide;sc.add(rings);const ln=(pts,mat)=>{const l=new T.Line(new T.BufferGeometry().setFromPoints(pts),mat);(guide||sc).add(l);return l},P=(x,y,z)=>new T.Vector3(x,y,z),ink=new T.LineBasicMaterial({color:col(0x3a2412),transparent:true,opacity:.45});
  for(const r of[100,200,300,400])ln(Array.from({length:97},(_,i)=>P(r*Math.cos(i/48*Math.PI),r*Math.sin(i/48*Math.PI),.4)),ink);ln([P(0,0,.5),P(330,0,.5)],new T.LineBasicMaterial({color:col(0x17130f)}));ln([P(0,0,.5),P(0,330,.5)],new T.LineBasicMaterial({color:col(0x17130f)}));
- const arm=buildArm(sc);
+ guide=null;const arm=buildArm(sc),set=buildChess(sc);
  const blue=new T.MeshBasicMaterial({color:col(0x1338c8)}),red=new T.MeshBasicMaterial({color:col(0xc4270f)});
  const tube=new T.Mesh(new T.BufferGeometry(),blue);sc.add(tube);const ghost=ln([P(0,0,0),P(0,0,1)],new T.LineBasicMaterial({color:col(0x1338c8),transparent:true,opacity:.7})),drop=ln([P(0,0,0),P(0,0,1)],new T.LineBasicMaterial({color:col(0x1338c8)}));
  const gj=[0,1,2].map(()=>{const m=new T.Mesh(new T.SphereGeometry(5,16,12),new T.MeshBasicMaterial({color:col(0x1338c8),transparent:true,opacity:.55}));sc.add(m);return m});
@@ -170,31 +184,33 @@ function start3d(){
  const inv=new T.MeshBasicMaterial({visible:false}),hb=new T.Mesh(new T.SphereGeometry(22,10,8),inv),hz=new T.Mesh(new T.SphereGeometry(20,10,8),inv);hz.position.z=50;tg.add(ball,stem,head,hb,hz);
  const shade=new T.Mesh(new T.RingGeometry(9,12,32),blue);sc.add(shade);
  const curve=(pts,r)=>{const o=pts.filter((p,i)=>!i||Math.hypot(...p.map((v,k)=>v-pts[i-1][k]))>.4).map(p=>P(...p));return o.length>1?new T.TubeGeometry(new T.CatmullRomCurve3(o),Math.min(400,o.length*2),r,7):new T.BufferGeometry()};
- let lastPlan,lastTrail=-1,lastMode;
+ let lastPath,lastPlan,lastTrail=-1,lastMode;
  // labels
  $('tags').innerHTML=NAME.map((n,j)=>`<button class="tag" data-j="${j}" aria-label="محرك ${j+1} ${n}">${j+1}</button>`).join('')+'<span class="ax">X</span><span class="ax">Y</span>';
  const tags=[...document.querySelectorAll('.tag')],axs=[...document.querySelectorAll('.ax')];tags.forEach((b,j)=>b.onclick=()=>{S.sel=j;if(S.mode!=='fk')mode('fk');else sync();$('m'+j).focus({preventScroll:true});$('r-m'+j).scrollIntoView({block:'nearest'})});
- function place(){const w=st.clientWidth,h=st.clientHeight,f=K.fk(S.D,S.q),ax=f.wrist.map((v,k)=>v+(f.tip[k]-v)*.33),t=S.q[0]*Math.PI/180,sd=[Math.sin(t)*46,-Math.cos(t)*46,0];
-  const at=[[0,0,S.D.d1-55],f.shoulder,f.elbow,f.wrist,ax].map((p,j)=>p.map((v,k)=>v+(j?sd[k]:0)+(j===0&&k<2?sd[k]*.6:0)));const put=(e,p)=>{const v=P(...p).project(cam);e.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px)`};at.forEach((p,j)=>{put(tags[j],p);tags[j].classList.toggle('on',S.mode==='fk'&&S.sel===j)});put(axs[0],[348,0,0]);put(axs[1],[0,348,0])}
+ function place(){const w=st.clientWidth,h=st.clientHeight,D=curD(),ch=S.mode==='ch',f=K.fk(D,S.q),ax=f.wrist.map((v,k)=>v+(f.tip[k]-v)*.33),t=S.q[0]*Math.PI/180,sd=[Math.sin(t)*46,-Math.cos(t)*46,0];
+  const at=[[0,0,D.d1-55],f.shoulder,f.elbow,f.wrist,ax].map((p,j)=>p.map((v,k)=>v+(j?sd[k]:0)+(j===0&&k<2?sd[k]*.6:0)));const put=(e,p)=>{const v=P(...p).project(cam);e.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px)`};at.forEach((p,j)=>{put(tags[j],p);tags[j].classList.toggle('on',S.mode==='fk'&&S.sel===j)});axs.forEach(a=>a.hidden=ch);tags.forEach(a=>a.hidden=ch);if(!ch){put(axs[0],[348,0,0]);put(axs[1],[0,348,0])}}
  // dragging the target
- const ray=new T.Raycaster(),m2=new T.Vector2(),pl=new T.Plane(),hit=P(0,0,0);let drag=null,down=null,off=P(0,0,0);
+ const ray=new T.Raycaster(),m2=new T.Vector2(),pl=new T.Plane(),hit=P(0,0,0);let from=null;const square=()=>{const h=ray.intersectObjects(CM.men().filter(m=>m.obj&&m.at[1]!=='x').map(m=>m.obj),true)[0];if(h){let o=h.object;while(!o.userData.man)o=o.parent;return o.userData.man.at}const b=ray.intersectObject(set.plane)[0];return b?CM.squareAt(b.point.x,b.point.y):null};let drag=null,down=null,off=P(0,0,0);
  const aim=e=>{const r=R.domElement.getBoundingClientRect();m2.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(m2,cam)};
  const setP=(x,y,z)=>{const c=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v)));S.p=[c(x,-300,420),c(y,-420,420),c(z,0,520)];replan()};
- R.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(S.mode!=='ik'||!e.isPrimary)return;aim(e);const z=ray.intersectObject(hz)[0],b=ray.intersectObject(hb)[0];if(!z&&!b)return;drag=z&&(!b||z.distance<b.distance)?'z':'xy';const n=drag==='xy'?P(0,0,1):cam.getWorldDirection(P(0,0,0)).setZ(0).normalize();pl.setFromNormalAndCoplanarPoint(n,P(...S.p));if(!ray.ray.intersectPlane(pl,hit)){drag=null;return}off.set(...S.p).sub(hit);oc.enabled=false;R.domElement.setPointerCapture(e.pointerId);e.stopImmediatePropagation()},true);
+ R.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(S.mode==='ch'&&e.isPrimary){aim(e);const q=square();from=q;if(q&&CM.can(q)&&!CM.busy){oc.enabled=false;R.domElement.setPointerCapture(e.pointerId);e.stopImmediatePropagation()}return}if(S.mode!=='ik'||!e.isPrimary)return;aim(e);const z=ray.intersectObject(hz)[0],b=ray.intersectObject(hb)[0];if(!z&&!b)return;drag=z&&(!b||z.distance<b.distance)?'z':'xy';const n=drag==='xy'?P(0,0,1):cam.getWorldDirection(P(0,0,0)).setZ(0).normalize();pl.setFromNormalAndCoplanarPoint(n,P(...S.p));if(!ray.ray.intersectPlane(pl,hit)){drag=null;return}off.set(...S.p).sub(hit);oc.enabled=false;R.domElement.setPointerCapture(e.pointerId);e.stopImmediatePropagation()},true);
  R.domElement.addEventListener('pointermove',e=>{if(!drag){return}aim(e);if(!ray.ray.intersectPlane(pl,hit))return;hit.add(off);drag==='z'?setP(S.p[0],S.p[1],hit.z):setP(hit.x,hit.y,S.p[2])});
- const up=e=>{if(drag){drag=null;oc.enabled=true;down=null;return}if(down&&S.mode==='ik'&&e.type==='pointerup'&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){aim(e);const h=ray.intersectObject(tb)[0];if(h&&h.point.z>-1)setP(h.point.x,h.point.y,S.p[2])}down=null};R.domElement.addEventListener('pointerup',up);R.domElement.addEventListener('pointercancel',up);
- const view=v=>{const k=Math.max(1,1.15/cam.aspect);oc.target.set(v==='top'?60:70,0,v==='top'?0:v==='side'?235:140);const d={iso:[660,-690,450],side:[70,-1150,190],top:[59,0,1150]}[v];cam.position.set(oc.target.x+(d[0]-70)*k,d[1]*k,oc.target.z+(d[2]-125)*k);oc.update();wake()};
+ const up=e=>{if(S.mode==='ch'){oc.enabled=true;const mv=down&&Math.hypot(e.clientX-down[0],e.clientY-down[1]);if(down&&e.type==='pointerup'){aim(e);const q=square();if(mv<7){if(q)CM.tap(q)}else if(from&&q&&q!==from&&CM.can(from)&&!CM.busy){CM.pick(from);CM.tap(q)}}down=null;return}if(drag){drag=null;oc.enabled=true;down=null;return}if(down&&S.mode==='ik'&&e.type==='pointerup'&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){aim(e);const h=ray.intersectObject(tb)[0];if(h&&h.point.z>-1)setP(h.point.x,h.point.y,S.p[2])}down=null};R.domElement.addEventListener('pointerup',up);R.domElement.addEventListener('pointercancel',up);
+ const view=v=>{const ch=S.mode==='ch',k=Math.max(1,(ch?1.3:1.15)/cam.aspect);if(ch){const c=[v==='iso'?125:165,0,v==='iso'?115:v==='side'?130:60],d={iso:[490,-480,430],side:[0,-880,120],top:[-1,0,900]}[v];oc.target.set(...c);cam.position.set(c[0]+d[0]*k,d[1]*k,c[2]+d[2]*k);oc.update();wake();return}oc.target.set(v==='top'?60:70,0,v==='top'?0:v==='side'?235:140);const d={iso:[660,-690,450],side:[70,-1150,190],top:[59,0,1150]}[v];cam.position.set(oc.target.x+(d[0]-70)*k,d[1]*k,oc.target.z+(d[2]-125)*k);oc.update();wake()};
  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(b.dataset.v));
- V3={rebuild(){arm.build(S.D);lastPlan=0;lastTrail=-1},
-  update(f){arm.pose(S.q,S.grip/55);const ik=S.mode==='ik',ok=ik&&plan&&plan.ok;tg.visible=shade.visible=drop.visible=ik;ghost.visible=ok&&u<1;gj.forEach(m=>m.visible=ok&&u<1);dots.visible=!ik;
+ set.pose=()=>arm.pose(S.q,S.grip);set.tool=()=>arm.tool();CM.attach3d(set);
+ V3={view,screen(q){const[x,y]=ChessPlan.setup(S.D,S.chess?S.chess.cfg:{s:25,x0:80,H:100}).spots[q],v=P(x,y,10).project(cam);return[(v.x+1)/2*st.clientWidth,(1-v.y)/2*st.clientHeight]},lift:h=>arm.lift(h),scene(){const ch=S.mode==='ch';set.root.visible=ch;rings.visible=!ch;arm.lift(ch?CM.H:0);lastPath=0},rebuild(){arm.build(S.D);lastPlan=0;lastTrail=-1},
+  update(f){arm.pose(S.q,S.grip);const ik=S.mode==='ik',ch=S.mode==='ch',ok=ik&&plan&&plan.ok;tg.visible=shade.visible=drop.visible=ik;ghost.visible=ok&&u<1;gj.forEach(m=>m.visible=ok&&u<1);dots.visible=!ik&&!ch;
    if(ik){tg.position.set(...S.p);shade.position.set(S.p[0],S.p[1],.6);drop.geometry.setFromPoints([P(S.p[0],S.p[1],0),P(...S.p)]);ball.material=stem.material=head.material=ok?blue:red;
     if(plan!==lastPlan||lastMode!=='ik'){tube.geometry.dispose();tube.geometry=ok?curve(plan.qs.map(q=>K.fk(S.D,q).tip),2.4):new T.BufferGeometry();if(ok){const g=K.fk(S.D,plan.qs[K.N]);ghost.geometry.dispose();ghost.geometry=new T.BufferGeometry().setFromPoints([g.shoulder,g.elbow,g.wrist,g.tip].map(p=>P(...p)));[g.shoulder,g.elbow,g.wrist].forEach((p,i)=>gj[i].position.set(...p))}}lastPlan=plan}
+   else if(ch){const p=CM.path();if(p!==lastPath||lastMode!=='ch'){tube.geometry.dispose();tube.geometry=p?curve(p.segs.slice(0,-1).filter(g=>!g.wait).flatMap(g=>g.qs.filter((_,i)=>i%6===0)).map(q=>K.fk(CM.D,q).tip),1.1):new T.BufferGeometry();lastPath=p}}
    else{const j=S.sel;dm.forEach((m,i)=>{const q=[...S.q];q[j]=K.LO[j]+i*3;m.position.set(...K.fk(S.D,q).tip)});tube.geometry.dispose();tube.geometry=curve(trail,1.8)}
    lastMode=S.mode;wake()},
   draw(){R.render(sc,cam);place()},tip:()=>arm.tip()};
  const rs=new ResizeObserver(()=>{const w=st.clientWidth,h=st.clientHeight;const first=!rs.done;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(first){rs.done=true;view('iso')}wake()});rs.observe(st);
  V3.rebuild()}
 function boot(d){if(d&&d.D)load(d);else try{load(JSON.parse(localStorage.getItem('arm-sim')))}catch(e){}
- for(const[k]of DIM)$('d-'+k).value=S.D[k];start3d();mode(S.mode);window.armSim={S,get tip(){return V3&&V3.tip()}}}
+ for(const[k]of DIM)$('d-'+k).value=S.D[k];CM=ChessMode({S,$,K,sync,wake,last:()=>{last=0},on:()=>S.mode==='ch',lift:h=>{if(V3)V3.lift(h)}});start3d();if(V3)V3.scene();mode(S.mode);window.armSim={S,CM,screen:q=>V3.screen(q),get tip(){return V3&&V3.tip()}}}
 boot();
 }</script></body></html>
